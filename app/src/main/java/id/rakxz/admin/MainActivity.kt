@@ -13,16 +13,21 @@ import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.FrameLayout
 import android.widget.ProgressBar
-import android.widget.TextView
 import android.widget.Toast
 
 class MainActivity : Activity() {
 
     private lateinit var webView: WebView
-    private lateinit var progress: ProgressBar
+    private lateinit var progressBar: ProgressBar
 
     private val adminUrl = "https://rakxzstore.netlify.app/admin"
     private val allowedHost = "rakxzstore.netlify.app"
+
+    private fun updateProgress(value: Int) {
+        progressBar.setProgress(value)
+        progressBar.visibility =
+            if (value >= 100) View.GONE else View.VISIBLE
+    }
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -31,86 +36,68 @@ class MainActivity : Activity() {
         window.statusBarColor = Color.rgb(8, 11, 20)
         window.navigationBarColor = Color.rgb(8, 11, 20)
 
-        val root = FrameLayout(this).apply {
-            setBackgroundColor(Color.rgb(8, 11, 20))
-        }
+        val root = FrameLayout(this)
+        root.setBackgroundColor(Color.rgb(8, 11, 20))
 
-        progress = ProgressBar(
+        progressBar = ProgressBar(
             this,
             null,
             android.R.attr.progressBarStyleHorizontal
-        ).apply {
-            isIndeterminate = false
-            max = 100
-            progress = 0
-            progressTintList =
-                android.content.res.ColorStateList.valueOf(
-                    Color.rgb(124, 92, 255)
-                )
-        }
+        )
 
-        webView = WebView(this).apply {
-            setBackgroundColor(Color.rgb(8, 11, 20))
+        progressBar.max = 100
+        progressBar.setProgress(0)
+        progressBar.progressTintList =
+            android.content.res.ColorStateList.valueOf(
+                Color.rgb(124, 92, 255)
+            )
 
-            settings.javaScriptEnabled = true
-            settings.domStorageEnabled = true
-            settings.databaseEnabled = true
-            settings.allowFileAccess = false
-            settings.allowContentAccess = false
-            settings.javaScriptCanOpenWindowsAutomatically = false
-            settings.setSupportMultipleWindows(false)
-            settings.loadsImagesAutomatically = true
-            settings.mixedContentMode =
-                android.webkit.WebSettings.MIXED_CONTENT_NEVER_ALLOW
+        webView = WebView(this)
 
-            webViewClient = object : WebViewClient() {
+        webView.setBackgroundColor(Color.rgb(8, 11, 20))
 
-                override fun shouldOverrideUrlLoading(
-                    view: WebView,
-                    request: WebResourceRequest
-                ): Boolean {
-                    val uri = request.url
+        webView.settings.javaScriptEnabled = true
+        webView.settings.domStorageEnabled = true
+        webView.settings.databaseEnabled = true
+        webView.settings.allowFileAccess = false
+        webView.settings.allowContentAccess = false
+        webView.settings.javaScriptCanOpenWindowsAutomatically = false
+        webView.settings.setSupportMultipleWindows(false)
+        webView.settings.loadsImagesAutomatically = true
 
-                    if (uri.scheme != "https" || uri.host != allowedHost) {
-                        return true
-                    }
+        webView.webViewClient = object : WebViewClient() {
 
-                    if (uri.path.isNullOrEmpty() || uri.path == "/") {
-                        view.loadUrl(adminUrl)
-                        return true
-                    }
+            override fun shouldOverrideUrlLoading(
+                view: WebView,
+                request: WebResourceRequest
+            ): Boolean {
 
-                    return false
+                val uri = request.url
+
+                if (uri.scheme != "https" || uri.host != allowedHost) {
+                    return true
                 }
 
-                override fun onPageFinished(view: WebView, url: String) {
-                    progress.visibility = View.GONE
+                if (uri.path.isNullOrEmpty() || uri.path == "/") {
+                    view.loadUrl(adminUrl)
+                    return true
                 }
+
+                return false
             }
 
-            webChromeClient = object : WebChromeClient() {
-                override fun onProgressChanged(
-                    view: WebView,
-                    newProgress: Int
-                ) {
-                    progress.progress = newProgress
-                    progress.visibility =
-                        if (newProgress >= 100) View.GONE else View.VISIBLE
-                }
+            override fun onPageFinished(view: WebView, url: String) {
+                updateProgress(100)
             }
         }
 
-        val retry = TextView(this).apply {
-            text = "Memuat RAKXZ ADMIN…"
-            setTextColor(Color.WHITE)
-            textSize = 13f
-            gravity = Gravity.CENTER
-            setPadding(12, 8, 12, 8)
-            visibility = View.GONE
+        webView.webChromeClient = object : WebChromeClient() {
 
-            setOnClickListener {
-                webView.loadUrl(adminUrl)
-                visibility = View.GONE
+            override fun onProgressChanged(
+                view: WebView,
+                newProgress: Int
+            ) {
+                updateProgress(newProgress)
             }
         }
 
@@ -120,13 +107,8 @@ class MainActivity : Activity() {
         )
 
         root.addView(
-            progress,
+            progressBar,
             FrameLayout.LayoutParams(-1, 4, Gravity.TOP)
-        )
-
-        root.addView(
-            retry,
-            FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM)
         )
 
         setContentView(root)
